@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV a Google Sheets - Herramienta Pro</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --bg-color: #F8FAFC;
+            --card-bg: #FFFFFF;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --border-light: #E2E8F0;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.025em;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            margin-bottom: 1.5rem;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+        }
+
+        /* File Upload */
+        .file-upload-wrapper {
+            position: relative;
+            border: 2px dashed var(--border-light);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            background: #F8FAFC;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .file-upload-wrapper:hover {
+            border-color: var(--primary);
+            background: #F1F5F9;
+        }
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .upload-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        .upload-text {
+            font-weight: 500;
+            color: var(--primary);
+        }
+        .file-name-display {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            word-break: break-all;
+        }
+
+        /* Controls Section */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.625rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-outline {
+            background-color: white;
+            border-color: var(--border-light);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--text-muted);
+            background-color: #F8FAFC;
+        }
+
+        .btn-outline.active {
+            background-color: #EFF6FF;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-part {
+            background-color: white;
+            border-color: #FCD34D;
+            color: #B45309;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-part:hover {
+            background-color: #FFFBEB;
+            border-color: #F59E0B;
+        }
+
+        .split-input {
+            padding: 0.5rem;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            width: 100%;
+            outline: none;
+            transition: var(--transition);
+            background: #fff;
+        }
+        .split-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* Progress Bar */
+        .progress-wrapper {
+            margin-top: 1.5rem;
+            display: none;
+        }
+        .progress-wrapper.visible {
+            display: block;
+        }
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        .progress-bar-container {
+            height: 6px;
+            background: var(--border-light);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Info boxes */
+        .info-box {
+            background: #EFF6FF;
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-top: 1.5rem;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            color: #1E3A8A;
+        }
+
+        .info-box.warning {
+            background: #FFFBEB;
+            border-left-color: var(--warning);
+            color: #92400E;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+            background: white;
+        }
+
+        th {
+            background: #F8FAFC;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 2px solid var(--border-light);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            white-space: nowrap;
+            box-shadow: 0 2px 2px -1px rgba(0,0,0,0.05); /* Fix para scroll de cabeceras fijas */
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-main);
+            max-width: 300px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: #F8FAFC;
+        }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: #1F2937;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.05);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        
+        .toast.error {
+            border-left: 4px solid #EF4444;
+        }
+
+        /* Part Buttons Grid */
+        #partButtonsContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 10px;
+            margin-top: 1rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>CSV Transformador Pro</h1>
+            <p>Sube tu archivo CSV, formatéalo sin problemas de saltos de línea y pégalo directo en Google Sheets.</p>
+        </div>
+
+        <div class="card">
+            <div class="file-upload-wrapper" id="dropZone">
+                <input type="file" id="fileInput" accept=".csv" />
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Haz clic aquí o arrastra tu archivo CSV</div>
+                <div class="file-name-display" id="fileNameDisplay">Soporte universal (.csv)</div>
+            </div>
+
+            <div class="progress-wrapper" id="progressWrapper">
+                <div class="progress-text">
+                    <span id="progressLabel">Procesando archivo...</span>
+                    <span id="progressPercentage">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+            </div>
+
+            <div class="controls-grid hidden" id="mainControls">
+                <div class="control-group">
+                    <label class="control-label">Ajustes de encabezado:</label>
+                    <button class="btn btn-outline active" id="toggleHeader">
+                        Copiar CON Encabezado
+                    </button>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Formato Seguro (Sheets):</label>
+                    <button class="btn btn-outline active" id="toggleMultiline" title="Protege contra saltos de línea internos que rompen el pegado en Sheets.">
+                        Activado (Protección ⏎)
+                    </button>
+                </div>
+
+                <div class="control-group" style="grid-column: 1 / -1;">
+                    <button class="btn btn-primary" id="copyBtn" style="padding: 1rem; font-size: 1.05rem; letter-spacing: 0.5px;">
+                        📋 COPIAR TODO EL CONTENIDO
+                    </button>
+                </div>
+            </div>
+            
+            <div class="info-box hidden" id="successInfo">
+                ✨ <strong>¡Archivo listo!</strong> Puedes copiar todo el contenido mediante el botón azul o, descargar si el archivo es muy pesado, divídelo en partes en la sección inferior.
+            </div>
+        </div>
+
+        <div class="card hidden" id="splitCard">
+            <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;">Copiado por partes</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Si Google Sheets agota su memoria y te da error, divide el copiado.</p>
+            
+            <div class="control-group" style="max-width: 250px;">
+                <label class="control-label" for="splitCount">Cantidad de partes a dividir:</label>
+                <input type="number" id="splitCount" class="split-input" value="1" min="1" max="100" />
+            </div>
+            <div id="partButtonsContainer"></div>
+        </div>
+
+        <div class="card hidden" id="tableCard">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="font-size: 1.1rem;">Vista Preliminar de Datos</h3>
+                <span id="previewWarning" style="font-size: 0.8rem; background: #FEF3C7; color: #92400E; padding: 4px 8px; border-radius: 4px; display: none;">
+                    Mostrando solo 50 filas (¡Todo será copiado!)
+                </span>
+            </div>
+            <div class="table-container">
+                <table id="table"></table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // --- Variables de Estado ---
+        // Guardamos los datos sin alteraciones (RAW) para que los toggles funcionen.
+        let globalRawData = []; 
+        let includeHeader = true;
+        let sheetsSafe = true;
+        const PREVIEW_LIMIT = 50;
+
+        // --- Elementos del DOM ---
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const dropZone = document.getElementById('dropZone');
+        const progressWrapper = document.getElementById('progressWrapper');
+        const progressLabel = document.getElementById('progressLabel');
+        const progressPercentage = document.getElementById('progressPercentage');
+        const progressBar = document.getElementById('progressBar');
+        
+        const mainControls = document.getElementById('mainControls');
+        const successInfo = document.getElementById('successInfo');
+        const splitCard = document.getElementById('splitCard');
+        const tableCard = document.getElementById('tableCard');
+        
+        const toggleHeader = document.getElementById('toggleHeader');
+        const toggleMultiline = document.getElementById('toggleMultiline');
+        const copyBtn = document.getElementById('copyBtn');
+        const splitCountInput = document.getElementById('splitCount');
+        const partButtonsContainer = document.getElementById('partButtonsContainer');
+        const table = document.getElementById('table');
+        const previewWarning = document.getElementById('previewWarning');
+
+        // --- Sistema de Notificaciones Elegantes (Toasts) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            
+            container.appendChild(toast);
+            
+            // Forzar reflow para que la animación fluya
+            void toast.offsetWidth;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Eventos de Botones Principales ---
+        toggleHeader.addEventListener('click', () => {
+            includeHeader = !includeHeader;
+            toggleHeader.classList.toggle('active', includeHeader);
+            toggleHeader.textContent = includeHeader ? 'Copiar CON Encabezado' : 'Copiar SIN Encabezado';
+            renderPartButtons(); // Actualiza por si cambian lo que copian las partes
+            showToast(`Encabezados ${includeHeader ? 'INCLUIDOS' : 'EXCLUIDOS'} al copiar`);
+        });
+
+        toggleMultiline.addEventListener('click', () => {
+            sheetsSafe = !sheetsSafe;
+            toggleMultiline.classList.toggle('active', sheetsSafe);
+            toggleMultiline.textContent = sheetsSafe ? 'Activado (Protección ⏎)' : 'Desactivado (Texto Crudo)';
+            renderTablePreview(); // Reflejar en la vista previa a tiempo real
+            showToast(sheetsSafe ? 'Modo Sheets Seguro Activado' : 'Modo Texto Crudo Activado');
+        });
+
+        // --- Interacciones Drag & Drop ---
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--primary)';
+            dropZone.style.background = '#EFF6FF';
+        });
+        ['dragleave', 'dragend'].forEach(type => {
+            dropZone.addEventListener(type, (e) => {
+                e.preventDefault();
+                dropZone.style.borderColor = 'var(--border-light)';
+                dropZone.style.background = '#F8FAFC';
+            });
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border-light)';
+            dropZone.style.background = '#F8FAFC';
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // --- Lógica de Lectura de Archivo Asíncrono ---
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            fileNameDisplay.textContent = file.name;
+            resetUI();
+            
+            const reader = new FileReader();
+
+            reader.onprogress = e => {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    updateProgress(percent, 'Leyendo archivo...');
+                }
+            };
+
+            reader.onload = e => {
+                updateProgress(100, 'Transformando datos CSV...');
+                // Timeout para permitir a la UI renderizar el 100%
+                setTimeout(() => {
+                    try {
+                        const parsed = parseCSVComplex(e.target.result);
+                        globalRawData = parsed;
+                        
+                        // Mostrar las secciones ocultas
+                        mainControls.classList.remove('hidden');
+                        successInfo.classList.remove('hidden');
+                        splitCard.classList.remove('hidden');
+                        tableCard.classList.remove('hidden');
+                        
+                        // Renderizado de la preview y botones
+                        renderTablePreview();
+                        renderPartButtons();
+                        
+                        progressWrapper.classList.remove('visible');
+                        showToast(`¡Completado! leídas ${globalRawData.length} filas.`);
+                    } catch (err) {
+                        console.error(err);
+                        progressLabel.textContent = 'Error procesando el archivo.';
+                        showToast('Error al parsear el CSV', 'error');
+                    }
+                }, 150); 
+            };
+
+            reader.onerror = () => {
+                progressLabel.textContent = 'Error al leer el archivo desde tu dispositivo.';
+                showToast('Error de lectura', 'error');
+            };
+
+            reader.readAsText(file);
+        }
+
+        function resetUI() {
+            globalRawData = [];
+            table.innerHTML = '';
+            partButtonsContainer.innerHTML = '';
+            progressWrapper.classList.add('visible');
+            updateProgress(0, 'Iniciando...');
+            
+            mainControls.classList.add('hidden');
+            successInfo.classList.add('hidden');
+            splitCard.classList.add('hidden');
+            tableCard.classList.add('hidden');
+            previewWarning.style.display = 'none';
+        }
+
+        function updateProgress(percent, text) {
+            progressBar.style.width = percent + '%';
+            progressPercentage.textContent = percent + '%';
+            progressLabel.textContent = text;
+        }
+
+        // --- Lógica del Parser CSV con Autodetección de Delimitador ---
+        function parseCSVComplex(text) {
+            // Inteligencia: Encontrar el separador más probable usando la primera muestra
+            const sample = text.substring(0, 1000);
+            const commaCount = (sample.match(/,/g) || []).length;
+            const semiColonCount = (sample.match(/;/g) || []).length;
+            const delimiter = semiColonCount > commaCount ? ';' : ',';
+
+            const rows = [];
+            let row = [];
+            let cell = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const next = text[i + 1];
+
+                if (char === '"' && next === '"' && inQuotes) {
+                    cell += '"';
+                    i++; // Saltamos la doble comilla escapada
+                } else if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === delimiter && !inQuotes) {
+                    row.push(cell); // Se guarda CRUDO, sin procesar
+                    cell = '';
+                } else if ((char === '\n' || char === '\r') && !inQuotes) {
+                    if (char === '\r' && next === '\n') {
+                        i++; // Ignorar el carácter extra de Windows (\r\n)
+                    }
+                    if (cell !== '' || row.length) {
+                        row.push(cell);
+                        rows.push(row);
+                        row = [];
+                        cell = '';
+                    }
+                } else {
+                    cell += char;
+                }
+            }
+
+            if (cell || row.length) {
+                row.push(cell);
+                rows.push(row);
+            }
+
+            // Sanitización extra: Evitar la última fila vacía generada por un enter al final del TXT/CSV
+            if (rows.length > 0 && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0].trim() === "") {
+                rows.pop();
+            }
+
+            return rows;
+        }
+
+        // --- Limpieza "Al vuelo" (Justo en el momento visual/copiado) ---
+        function cleanCellForDisplay(value) {
+            if (value === undefined || value === null) return "";
+            if (sheetsSafe) {
+                // Sheets interpreta un \n literal o \r\n como cambio de fila/columna en copiado,
+                // reeemplazamos los enter internos por un salto "amigable" visual o un espacio
+                return String(value).replace(/\r?\n/g, ' ⏎ ').trim();
+            }
+            return String(value).trim();
+        }
+
+        // --- Renderizador Ultrarrápido e Inteligente ---
+        function renderTablePreview() {
+            table.innerHTML = '';
+            if (!globalRawData.length) return;
+
+            // Limitar las filas en pantalla previene bloqueos de GPU y CPU en el DOM
+            const renderCount = Math.min(globalRawData.length, PREVIEW_LIMIT);
+            
+            if (globalRawData.length > PREVIEW_LIMIT) {
+                previewWarning.style.display = 'inline-block';
+                previewWarning.textContent = `Mostrando preliminar: 📚 las primeras ${PREVIEW_LIMIT} de ${globalRawData.length} filas`;
+            } else {
+                previewWarning.style.display = 'none';
+            }
+
+            const fragment = document.createDocumentFragment();
+
+            for (let i = 0; i < renderCount; i++) {
+                const row = globalRawData[i];
+                const tr = document.createElement('tr');
+                
+                row.forEach(cell => {
+                    const el = document.createElement(i === 0 ? 'th' : 'td');
+                    el.textContent = cleanCellForDisplay(cell);
+                    tr.appendChild(el);
+                });
+                fragment.appendChild(tr);
+            }
+            
+            table.appendChild(fragment);
+        }
+
+        // --- Creador Dinámico de Botones de Partido ---
+        function renderPartButtons() {
+            partButtonsContainer.innerHTML = '';
+            if (globalRawData.length <= 1) return;
+
+            const parts = parseInt(splitCountInput.value, 10) || 1;
+            if (parts <= 1) return;
+
+            const actualRows = globalRawData.slice(1);
+            const rowsPerPart = Math.ceil(actualRows.length / parts);
+
+            for (let i = 0; i < parts; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-outline btn-part';
+                
+                const startRow = i * rowsPerPart;
+                const endRow = Math.min((i + 1) * rowsPerPart, actualRows.length);
+                btn.textContent = `Copiar Parte ${i + 1} (${endRow - startRow} f.)`;
+
+                btn.addEventListener('click', () => {
+                    const chunk = actualRows.slice(startRow, endRow);
+                    const headerRow = globalRawData[0];
+                    // Si partimos, queremos llevar la cabecera en cada pedazo
+                    // de forma opcional dependiente del toggle global:
+                    const rowsToCopy = includeHeader ? [headerRow, ...chunk] : chunk;
+                    
+                    doCopy(rowsToCopy, `Parte ${i + 1} de ${parts}`);
+                });
+
+                partButtonsContainer.appendChild(btn);
+            }
+        }
+
+        splitCountInput.addEventListener('input', renderPartButtons);
+
+        // --- Motor Central de Copiado hacia Portapapeles ---
+        function doCopy(rowsArray, label) {
+            // Aplicamos cleanCellForDisplay por cada celda en ESTE PRECIZO MOMENTO.
+            // Garantizamos que usa el estado actual de los botones (Toggles).
+            const text = rowsArray.map(row => 
+                row.map(cell => cleanCellForDisplay(cell)).join('\t')
+            ).join('\n');
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast(`¡${label} copiada al portapapeles! 🚀`);
+            }).catch(err => {
+                console.error(err);
+                showToast('Bloqueo de portapapeles. Prueba usar CTRL+C.', 'error');
+            });
+        }
+
+        copyBtn.addEventListener('click', () => {
+            if (!globalRawData.length) return showToast('No hay datos procesados', 'error');
+            const rowsToCopy = includeHeader ? globalRawData : globalRawData.slice(1);
+            doCopy(rowsToCopy, 'Toda la Información');
+        });
+
+    </script>
+</body>
+</html>
